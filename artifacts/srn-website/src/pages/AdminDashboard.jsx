@@ -47,6 +47,7 @@ export default function AdminDashboard() {
   // Manual payments state
   const [manualPayments, setManualPayments] = useState([]);
   const [manualLoading, setManualLoading] = useState(false);
+  const [manualError, setManualError] = useState("");
   const [donationsExporting, setDonationsExporting] = useState(false);
   const [reviewPayment, setReviewPayment] = useState(null);
   const [reviewDetails, setReviewDetails] = useState({ amount: '', utrNumber: '', purpose: '', adminNote: '' });
@@ -455,15 +456,20 @@ export default function AdminDashboard() {
   const fetchManualPayments = async (status) => {
     const s = status || mpFilter;
     setManualLoading(true);
+    setManualError("");
     try {
       const res = await fetch(`${API_BASE}/api/manual-payments/admin/all?status=${s}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("accessToken")}` },
         credentials: "include",
       });
-      const data = await res.json();
-      if (res.ok) setManualPayments(data.data || []);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+      setManualPayments(data.data || []);
     } catch (err) {
+      // Never present a failed load as an empty review queue.
       console.error("fetchManualPayments:", err);
+      setManualPayments([]);
+      setManualError(err.message || "Unknown error");
     } finally {
       setManualLoading(false);
     }
@@ -1933,6 +1939,12 @@ export default function AdminDashboard() {
 
                   {manualLoading ? (
                     <div className="flex justify-center py-16"><div className="w-10 h-10 border-4 border-[#E8622A]/20 border-t-[#E8622A] rounded-full animate-spin" /></div>
+                  ) : manualError ? (
+                    <div role="alert" className="text-center py-12 px-6 rounded-2xl border border-red-200 bg-red-50 text-red-700">
+                      <p className="font-bold">Could not load payments. Pending requests may exist but cannot be shown.</p>
+                      <p className="text-sm mt-1 break-words">{manualError}</p>
+                      <button onClick={() => fetchManualPayments()} className="mt-4 px-4 py-2 bg-white border border-red-200 rounded-xl text-sm font-bold hover:bg-red-100 cursor-pointer">Try again</button>
+                    </div>
                   ) : manualPayments.length === 0 ? (
                     <div className="text-center py-16 text-gray-400">
                       <QrCode className="w-12 h-12 mx-auto mb-3 opacity-30" />

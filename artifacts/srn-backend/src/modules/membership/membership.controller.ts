@@ -4,7 +4,7 @@ import { catchAsync } from '../../utils/catchAsync';
 import { sendSuccess, sendError } from '../../utils/response';
 import { prisma } from '../../lib/prisma';
 import { supabase } from '../../lib/supabase';
-import { generateAndUploadIdCard } from './idcard.service';
+import { generateAndUploadIdCard, withCacheBuster } from './idcard.service';
 import { sendRashtraMitraWelcomeEmail } from '../../utils/email.service';
 import { sendIdCard } from '../manual-payment/manual-payment.service';
 import { generateReceiptPdf } from '../../utils/receipt.service';
@@ -276,7 +276,7 @@ export const generateIdCard = catchAsync(async (req: Request, res: Response) => 
     // ignore
   }
 
-  res.redirect(publicUrl);
+  res.redirect(withCacheBuster(publicUrl));
 });
 
 export const sendMembershipOtp = catchAsync(async (req: Request, res: Response) => {

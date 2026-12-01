@@ -29,7 +29,7 @@ test.each([
 ])('renders the complete name %s %s before the photo without changing other fields', async (firstName, lastName) => {
   (prisma.membership.findUnique as jest.Mock).mockResolvedValue({ ...member, user: { ...member.user, firstName, lastName } });
   const url = await generateAndUploadIdCard(member.id);
-  expect(url).toBe('https://example.com/id.png');
+  expect(url).toMatch(/^https:\/\/example\.com\/id\.png\?v=\d+$/);
   const buffer = upload.mock.calls[0][1] as Buffer;
   const image = await loadImage(buffer);
   const name = textDraws.find(draw => draw.text === [firstName, lastName].filter(Boolean).join(' '))!;
