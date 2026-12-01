@@ -39,6 +39,7 @@ import complaintRoutes from './modules/complaint/complaint.routes';
 import articleRoutes from './modules/article/article.routes';
 import applicationRoutes from './modules/application/application.routes';
 import manualPaymentRoutes from './modules/manual-payment/manual-payment.routes';
+import newsRoutes from './modules/news/news.routes';
 import { sendEmail, getEmailDiagnostics } from './utils/email.service';
 import { getGmailDiagnostics } from './utils/gmail.service';
 import { createServer } from 'http';
@@ -190,6 +191,7 @@ app.use('/api/complaints', complaintRoutes);
 app.use('/api/articles', articleRoutes);
 app.use('/api/applications', applicationRoutes);
 app.use('/api/manual-payments', manualPaymentRoutes);
+app.use('/api/news', newsRoutes);
 
 Sentry.setupExpressErrorHandler(app, {
   // "Record not found" (Prisma P2025) is a normal 404 for the client, not a server bug
