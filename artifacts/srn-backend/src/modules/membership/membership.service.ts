@@ -104,6 +104,7 @@ export const getAllMemberships = async (page: number = 1, limit: number = 10) =>
             lastName: true,
             email: true,
             phone: true,
+            avatar: true,
             gender: true,
             dateOfBirth: true,
             govIdType: true,

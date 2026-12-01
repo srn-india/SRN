@@ -31,6 +31,10 @@ function ensureFontRegistered() {
   }
 }
 
+// The card is overwritten at a stable path (QR codes and old links keep working); a version
+// parameter makes each fresh read bypass any copy cached before the card was regenerated.
+export const withCacheBuster = (url: string) => `${url}${url.includes('?') ? '&' : '?'}v=${Date.now()}`;
+
 export const generateAndUploadIdCard = async (membershipId: string, txClient?: any) => {
   try {
     ensureFontRegistered();
@@ -104,7 +108,7 @@ export const generateAndUploadIdCard = async (membershipId: string, txClient?: a
       const defaultAvatar = 'https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png';
       const avatarUrl = membership.user.avatar || defaultAvatar;
       if (avatarUrl) {
-        if (avatarUrl.startsWith('http')) {
+        if (avatarUrl.startsWith('http') || /^data:image\/(png|jpe?g);base64,/.test(avatarUrl)) {
           avatarImage = await loadImage(avatarUrl);
         } else {
           const localPath = path.join(process.cwd(), 'uploads', avatarUrl);
@@ -151,6 +155,7 @@ export const generateAndUploadIdCard = async (membershipId: string, txClient?: a
       .from('id-cards')
       .upload(`${membership.id}.png`, buffer, {
         contentType: 'image/png',
+        cacheControl: '0', // sent as max-age=0 so the stable URL is revalidated after each regeneration
         upsert: true
       });
 
@@ -160,7 +165,7 @@ export const generateAndUploadIdCard = async (membershipId: string, txClient?: a
     }
 
     console.log(`Successfully generated and uploaded ID card for membership ${membership.id}`);
-    return publicUrlData.publicUrl;
+    return withCacheBuster(publicUrlData.publicUrl);
 
   } catch (error) {
     console.error('Error generating ID card:', error);
