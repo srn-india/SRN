@@ -8,6 +8,7 @@ import Footer from "./components/Footer";
 import SplashScreen from "./components/SplashScreen";
 import SmoothScroll from "./components/SmoothScroll";
 import PageTransition from "./components/PageTransition";
+import NewsBand from "./components/NewsBand";
 import Home from "./pages/Home";
 import Sangathan from "./pages/Sangathan";
 import Uddeshya from "./pages/Uddeshya";
@@ -165,7 +166,7 @@ export default function App() {
               <PageTransition>
                 <Routes>
                   {/* Standard pages — with Footer */}
-              <Route path="/" element={<Layout onPhoneClick={() => setShowPhonePopup(true)}><Home /></Layout>} />
+              <Route path="/" element={<Layout onPhoneClick={() => setShowPhonePopup(true)}><Home /><NewsBand /></Layout>} />
               <Route path="/sangathan" element={<Layout onPhoneClick={() => setShowPhonePopup(true)}><Sangathan /></Layout>} />
               <Route path="/uddeshya" element={<Layout onPhoneClick={() => setShowPhonePopup(true)}><Uddeshya /></Layout>} />
               <Route path="/about" element={<Layout onPhoneClick={() => setShowPhonePopup(true)}><Placeholder title="About Us" /></Layout>} />

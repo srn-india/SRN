@@ -7,10 +7,11 @@ import {
   ShieldCheck, CheckCircle2, XCircle, Plus, Trash2, ShieldAlert,
   Settings, Sliders, Bell, LayoutDashboard, Key, TrendingUp, Download, MapPin,
   BookOpen, AlertCircle, Briefcase, FileText, X, Eye, GraduationCap, Heart, CalendarDays, User, Users, RotateCw, RotateCcw, QrCode, Send, Pencil,
-  Phone, Mail, Copy, Check, ExternalLink, Camera, Sparkles, UserCheck, Shield, Loader2
+  Phone, Mail, Copy, Check, ExternalLink, Camera, Sparkles, UserCheck, Shield, Loader2, Newspaper
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import AdminAvatarEditor from "../components/AdminAvatarEditor";
+import AdminNewsManager from "../components/AdminNewsManager";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../components/ui/dialog";
 
 const containerVariants = {
@@ -1041,6 +1042,7 @@ export default function AdminDashboard() {
   const TABS = [
     { id: "profile", label: "Admin Profile", icon: UserCircle },
     { id: "events", label: "Manage Events", icon: Calendar },
+    ...(user?.role === 'ADMIN' ? [{ id: 'news', label: 'Manage News', icon: Newspaper }] : []),
     { id: "forums", label: "Manage Forums", icon: MessageSquare },
     { id: "articles", label: "Manage Articles", icon: BookOpen },
     { id: "complaints", label: "Manage Complaints", icon: AlertCircle },
@@ -1850,6 +1852,12 @@ export default function AdminDashboard() {
                       )}
                     </div>
                   )}
+                </motion.div>
+              )}
+
+              {activeTab === 'news' && user?.role === 'ADMIN' && (
+                <motion.div key="news" variants={fadeVariants} initial="hidden" animate="visible" exit="exit">
+                  <AdminNewsManager />
                 </motion.div>
               )}
 
