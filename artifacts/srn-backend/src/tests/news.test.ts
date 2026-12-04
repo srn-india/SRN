@@ -8,7 +8,8 @@ import { generateAccessToken } from '../utils/jwt';
 jest.mock('../lib/prisma', () => ({
   prisma: {
     user: { findUnique: jest.fn() },
-    news: { findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
+    news: { findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn(), aggregate: jest.fn() },
+    $transaction: jest.fn(async (ops: any[]) => Promise.all(ops)),
   },
 }));
 jest.mock('../lib/cache', () => ({ redis: { get: jest.fn().mockResolvedValue(null) } }));
@@ -27,6 +28,7 @@ const token = (role: string) => generateAccessToken({ id: role.toLowerCase(), ro
 beforeEach(() => {
   jest.clearAllMocks();
   db.user.findUnique.mockImplementation(async ({ where }: any) => ({ id: where.id, role: where.id === 'admin' ? 'ADMIN' : 'USER' }));
+  db.news.aggregate.mockResolvedValue({ _max: { sortOrder: 7 } });
 });
 
 describe('band rules', () => {
@@ -41,6 +43,20 @@ describe('band rules', () => {
     expect(state.filter(s => s.isNew).map(s => s.id)).toEqual(['a', 'b']);
     expect(state[0].newUntil).toEqual(new Date(live[0].publishedAt.getTime() + 60 * DAY));
     expect(state[2].newUntil).toBeNull();
+  });
+
+  test('an item with its badge switched off is never new; the next item does not take its place', () => {
+    const state = bandState([item('a', 1, { showBadge: false }), item('b', 2), item('c', 3)], NOW);
+    expect(state.map(s => [s.id, s.isNew, s.inBand])).toEqual([['a', false, true], ['b', true, true], ['c', false, true]]);
+  });
+
+  test('showBadge is accepted on create and update, and must be true or false', async () => {
+    db.news.create.mockImplementation(async ({ data }: any) => ({ id: 'n1', ...data }));
+    const res = await request(app).post('/api/news').set('Authorization', `Bearer ${token('ADMIN')}`).send({ title: 'Valid title', showBadge: false });
+    expect(res.status).toBe(201);
+    expect(db.news.create.mock.calls[0][0].data.showBadge).toBe(false);
+    const bad = await request(app).post('/api/news').set('Authorization', `Bearer ${token('ADMIN')}`).send({ title: 'Valid title', showBadge: 'no' });
+    expect(bad.status).toBe(400);
   });
 
   test('the badge disappears exactly at 60 days, but the item stays in the band', () => {
@@ -91,7 +107,7 @@ describe('admin endpoints', () => {
     const res = await request(app).post('/api/news').set('Authorization', `Bearer ${token('ADMIN')}`)
       .send({ title: '  Blood donation camp held in Lucknow ', summary: '', linkUrl: '/events', publishedAt: '2026-11-30T10:00:00.000Z' });
     expect(res.status).toBe(201);
-    expect(db.news.create).toHaveBeenCalledWith({ data: { title: 'Blood donation camp held in Lucknow', summary: null, linkUrl: '/events', publishedAt: new Date('2026-11-30T10:00:00.000Z') } });
+    expect(db.news.create).toHaveBeenCalledWith({ data: { title: 'Blood donation camp held in Lucknow', summary: null, linkUrl: '/events', publishedAt: new Date('2026-11-30T10:00:00.000Z'), sortOrder: 8 } }); // new items go to the top
   });
 
   test.each([
@@ -111,6 +127,25 @@ describe('admin endpoints', () => {
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(message);
     expect(db.news.create).not.toHaveBeenCalled();
+  });
+
+  test('moves an item up or down and renumbers the order; the ends and bad input are handled', async () => {
+    const admin = `Bearer ${token('ADMIN')}`;
+    db.news.findMany.mockResolvedValue([{ id: 'a', sortOrder: 3 }, { id: 'b', sortOrder: 2 }, { id: 'c', sortOrder: 1 }]);
+    db.news.update.mockImplementation(async ({ where, data }: any) => ({ id: where.id, ...data }));
+    const up = await request(app).post('/api/news/c/move').set('Authorization', admin).send({ direction: 'up' });
+    expect(up.status).toBe(200);
+    expect(db.news.findMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy: [{ sortOrder: 'desc' }, { publishedAt: 'desc' }, { createdAt: 'desc' }] }));
+    expect(db.news.update.mock.calls.map(([q]: any) => [q.where.id, q.data.sortOrder]).sort()).toEqual([['b', 1], ['c', 2]]);
+
+    db.news.update.mockClear();
+    const top = await request(app).post('/api/news/a/move').set('Authorization', admin).send({ direction: 'up' });
+    expect(top.body.data).toEqual({ moved: false });
+    expect(db.news.update).not.toHaveBeenCalled();
+
+    expect((await request(app).post('/api/news/missing/move').set('Authorization', admin).send({ direction: 'down' })).status).toBe(404);
+    expect((await request(app).post('/api/news/a/move').set('Authorization', admin).send({ direction: 'sideways' })).status).toBe(400);
+    expect((await request(app).post('/api/news/a/move').set('Authorization', `Bearer ${token('USER')}`).send({ direction: 'down' })).status).toBe(403);
   });
 
   test('hides, edits and deletes existing news; missing items are 404', async () => {

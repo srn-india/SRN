@@ -43,7 +43,7 @@ const menuCategories = [
       { path: "/jan-yachikaye", hindiName: "जन याचिकाएं (निस्तारित)", englishName: "Jan Yachikaye (Solved)" },
       { path: "/request-posting", hindiName: "पद के लिए आवेदन करें", englishName: "Apply for a Post" },
       { path: "/media", hindiName: "मीडिया और गैलरी", englishName: "Media & Gallery" },
-      { path: "/events", hindiName: "कार्यक्रम", englishName: "Events" },
+      { path: "/events", hindiName: "समाचार एवं कार्यक्रम", englishName: "News & Events" },
       { path: "/forums", hindiName: "मंच", englishName: "Forums" },
     ],
   },
