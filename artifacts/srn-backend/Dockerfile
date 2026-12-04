@@ -59,4 +59,7 @@ COPY src/assets ./dist/assets
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npx prisma db push && node dist/index.js"]
+# Apply only the migration files in prisma/migrations that the database has not run yet.
+# Unlike `prisma db push`, this never drops columns that the code being started doesn't know
+# about, so deploying or rolling back to an older commit cannot delete data.
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/index.js"]
