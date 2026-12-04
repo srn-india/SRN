@@ -13,7 +13,7 @@ let reduced = false;
 const serve = (data, ok = true) => vi.stubGlobal("fetch", vi.fn(async () => ({ ok, status: ok ? 200 : 500, json: async () => ({ data }) })));
 const mount = async () => {
   render(<MemoryRouter><NewsBand /></MemoryRouter>);
-  return screen.findByRole("region", { name: lang === "en" ? "Latest news" : "ताज़ा ख़बर" });
+  return screen.findByRole("region", { name: "News & Events" });
 };
 // The first copy of the running text is the one assistive technology reads; the second only completes the loop.
 const readable = band => within(band).getAllByRole("listitem");
@@ -32,7 +32,7 @@ describe("News ticker", () => {
     const band = await mount();
     expect(band.parentElement).toBe(document.body); // portal: escapes the transformed page wrapper
     expect(band.className).toMatch(/fixed/);
-    expect(within(band).getByText("ताज़ा ख़बर")).toBeInTheDocument();
+    expect(within(band).getByText("News & Events")).toBeInTheDocument();
     const items = readable(band);
     expect(items.map(li => within(li).getByText(/News headline/).textContent)).toEqual(["News headline 1", "News headline 2", "News headline 3", "News headline 4", "News headline 5"]);
     expect(items.map(li => !!within(li).queryByText("New"))).toEqual([true, true, false, false, false]);

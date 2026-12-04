@@ -288,7 +288,7 @@ export default function AdminDashboard() {
     try {
       const res = await fetch(`${API_BASE}/api/events`, { credentials: 'include' });
       const data = await res.json();
-      if (res.ok) setEvents(data.data);
+      if (res.ok) setEvents(Array.isArray(data.data) ? data.data : []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -1041,8 +1041,7 @@ export default function AdminDashboard() {
 
   const TABS = [
     { id: "profile", label: "Admin Profile", icon: UserCircle },
-    { id: "events", label: "Manage Events", icon: Calendar },
-    ...(user?.role === 'ADMIN' ? [{ id: 'news', label: 'Manage News', icon: Newspaper }] : []),
+    { id: "events", label: "Manage News & Events", icon: Calendar },
     { id: "forums", label: "Manage Forums", icon: MessageSquare },
     { id: "articles", label: "Manage Articles", icon: BookOpen },
     { id: "complaints", label: "Manage Complaints", icon: AlertCircle },
@@ -1254,7 +1253,11 @@ export default function AdminDashboard() {
 
               {/* MANAGE EVENTS TAB */}
               {activeTab === "events" && (
-                <motion.div key="events" variants={fadeVariants} initial="hidden" animate="visible" exit="exit" className="bg-white/70 backdrop-blur-xl p-8 rounded-[2rem] border border-white/80 shadow-sm">
+                <motion.div key="events" variants={fadeVariants} initial="hidden" animate="visible" exit="exit" className="space-y-8">
+                {/* News for the News & Events page and the home page band (admins only) */}
+                {user?.role === 'ADMIN' && <AdminNewsManager />}
+
+                <div className="bg-white/70 backdrop-blur-xl p-8 rounded-[2rem] border border-white/80 shadow-sm">
                   <div className="flex justify-between items-center mb-8 pb-4 border-b border-gray-100">
                     <div>
                       <h2 className="text-2xl font-bold text-[#2C1810] font-serif">Manage Events</h2>
@@ -1311,6 +1314,7 @@ export default function AdminDashboard() {
                       <div className="text-center py-10 text-[#7A5C45]">No active events. Add one above!</div>
                     )}
                   </div>
+                </div>
                 </motion.div>
               )}
 
@@ -1855,11 +1859,6 @@ export default function AdminDashboard() {
                 </motion.div>
               )}
 
-              {activeTab === 'news' && user?.role === 'ADMIN' && (
-                <motion.div key="news" variants={fadeVariants} initial="hidden" animate="visible" exit="exit">
-                  <AdminNewsManager />
-                </motion.div>
-              )}
 
               {activeTab === 'users' && user?.role === 'ADMIN' && (
                 <section className="bg-white p-6 rounded-2xl space-y-4" aria-label="Manage Users">

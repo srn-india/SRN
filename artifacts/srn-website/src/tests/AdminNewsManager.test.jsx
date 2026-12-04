@@ -19,7 +19,7 @@ const api = (handler = () => null) => {
     calls.push({ url: String(url), method: options.method || "GET", body: options.body ? JSON.parse(options.body) : undefined, headers: options.headers });
     const custom = handler(String(url), options);
     if (custom) return custom;
-    return { ok: true, status: 200, json: async () => ({ data: String(url).endsWith("/api/news/admin") ? ITEMS : {} }) };
+    return { ok: true, status: 200, json: async () => ({ data: String(url).endsWith("/api/news/admin") ? ITEMS : String(url).endsWith("/api/events") ? [] : {} }) };
   }));
 };
 const list = () => screen.findByRole("list", { name: "News items" });
@@ -55,7 +55,7 @@ describe("Manage News", () => {
     await waitFor(() => expect(calls.some(c => c.method === "POST")).toBe(true));
     const post = calls.find(c => c.method === "POST");
     expect(post.url).toBe("http://localhost:4000/api/news");
-    expect(post.body).toEqual({ title: "Yoga camp in Varanasi", summary: "", linkUrl: "/events", publishedAt: new Date("2026-12-01T09:30").toISOString(), isPublished: true });
+    expect(post.body).toEqual({ title: "Yoga camp in Varanasi", summary: "", content: "", imageUrl: "", linkUrl: "/events", publishedAt: new Date("2026-12-01T09:30").toISOString(), isPublished: true, showBadge: true });
     await waitFor(() => expect(screen.queryByRole("form", { name: "Add news" })).not.toBeInTheDocument());
   });
 
@@ -100,6 +100,32 @@ describe("Manage News", () => {
     expect(calls.some(c => c.method === "DELETE")).toBe(false);
   });
 
+  it("can publish an item without the New / Latest badge, and keeps that setting when editing", async () => {
+    api();
+    await mount();
+    fireEvent.click(screen.getByRole("button", { name: "Add News" }));
+    const form = screen.getByRole("form", { name: "Add news" });
+    fireEvent.change(within(form).getByLabelText(/Title/), { target: { value: "Ghaziabad office-bearers appointed" } });
+    const badge = within(form).getByRole("checkbox", { name: /New.*Latest.*badge/ });
+    expect(badge).toBeChecked();
+    fireEvent.click(badge);
+    fireEvent.click(within(form).getByRole("button", { name: "Publish news" }));
+    await waitFor(() => expect(calls.find(c => c.method === "POST")?.body).toMatchObject({ showBadge: false }));
+  });
+
+  it("moves items up and down; the first cannot go up and the last cannot go down", async () => {
+    api();
+    const rows = within(await mount()).getAllByRole("listitem");
+    expect(within(rows[0]).getByRole("button", { name: /Move .* up/ })).toBeDisabled();
+    expect(within(rows[3]).getByRole("button", { name: /Move .* down/ })).toBeDisabled();
+    fireEvent.click(within(rows[1]).getByRole("button", { name: /Move .* up/ }));
+    await waitFor(() => expect(calls.find(c => c.url.endsWith("/api/news/b/move"))).toMatchObject({ method: "POST", body: { direction: "up" } }));
+    const down = () => within(screen.getAllByRole("listitem")[2]).getByRole("button", { name: /Move .* down/ });
+    await waitFor(() => expect(down()).not.toBeDisabled());
+    fireEvent.click(down());
+    await waitFor(() => expect(calls.find(c => c.url.endsWith("/api/news/c/move"))).toMatchObject({ method: "POST", body: { direction: "down" } }));
+  });
+
   it("shows a load failure instead of an empty list", async () => {
     api(url => (url.endsWith("/admin") ? { ok: false, status: 500, json: async () => ({ message: "Database unavailable" }) } : null));
     render(<AdminNewsManager />);
@@ -110,7 +136,7 @@ describe("Manage News", () => {
   it("is reachable from the admin dashboard", async () => {
     api();
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: "Manage News" }));
+    fireEvent.click(screen.getByRole("button", { name: "Manage News & Events" }));
     expect(await list()).toBeInTheDocument();
   });
 });

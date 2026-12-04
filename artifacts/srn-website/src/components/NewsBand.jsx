@@ -46,7 +46,7 @@ function Items({ items, en, hidden }) {
 }
 
 /**
- * "ताज़ा ख़बर" running news ticker fixed to the bottom of the home page. Up to five
+ * "News & Events" running news ticker fixed to the bottom of the home page. Up to five
  * admin-published items scroll continuously from right to left; the server marks which
  * ones carry the "New" badge. It pauses while the pointer or keyboard focus is on it so
  * links can be used, and can be hidden for the visit (the required way to stop moving text).
@@ -107,16 +107,15 @@ export default function NewsBand() {
   return createPortal(
     <section
       ref={bandRef}
-      aria-label={en ? "Latest news" : "ताज़ा ख़बर"}
+      aria-label="News & Events"
       className="fixed inset-x-0 bottom-0 z-30 flex items-stretch h-12 md:h-[58px] bg-[#FFF9F2] text-[#1E0F05] border-t border-[#F0D5B8] shadow-[0_-10px_30px_rgba(30,15,5,0.18)] pb-[env(safe-area-inset-bottom)] box-content"
     >
       <style>{KEYFRAMES}</style>
       <div
-        lang="hi"
         className="relative z-10 flex flex-none items-center gap-2 whitespace-nowrap pl-3 pr-5 md:pl-6 md:pr-8 bg-gradient-to-r from-[#C04A18] to-[#E8622A] text-white font-serif text-[15px] md:text-xl font-semibold [clip-path:polygon(0_0,100%_0,calc(100%-12px)_100%,0_100%)]"
       >
         <span aria-hidden="true" className="w-2 h-2 rounded-full bg-white ring-4 ring-white/30" />
-        ताज़ा ख़बर
+        News &amp; Events
       </div>
 
       <div

@@ -381,17 +381,23 @@ model DonationRecord {
 }
 
 
-// Short news items shown in the home page news band. The latest 5 published items appear;
-// the newest 2 carry a "New" badge while they are under 60 days old.
+// News items. Every published item is listed on the News & Media page (/media) with its own
+// detail page (/media/:id). The latest 5 also run in the home page news band; the newest 2
+// carry a "New" badge while they are under 60 days old.
 model News {
   id          String   @id @default(uuid())
   title       String   @db.VarChar(160)
   summary     String?  @db.VarChar(280)
+  content     String?  @db.Text
+  imageUrl    String?  @db.VarChar(500)
   linkUrl     String?  @db.VarChar(500)
   publishedAt DateTime @default(now())
   isPublished Boolean  @default(true)
+  showBadge   Boolean  @default(true) // false: never shows the "New" / "Latest" badges
+  sortOrder   Int      @default(0)    // admin-set order: higher is shown first
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([isPublished, publishedAt])
+  @@index([sortOrder])
 }
