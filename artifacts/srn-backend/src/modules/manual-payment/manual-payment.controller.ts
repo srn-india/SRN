@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import * as service from './manual-payment.service';
-import { upload, uploadToSupabase } from '../../utils/upload';
+import { upload, uploadToSupabase, storeProfilePhoto } from '../../utils/upload';
 import { prisma } from '../../lib/prisma';
 import { referrerSchema } from '../../utils/referrer';
 
@@ -39,6 +39,17 @@ export const submit = async (req: Request, res: Response) => {
     const pan = (govIdType === 'PAN' ? (govIdNumber ? String(govIdNumber).trim() : null) : (panNumber ? String(panNumber).trim() : null));
 
     const cleanEmail = email ? email.toLowerCase().trim() : null;
+
+    // The ID card photo arrives as a base64 data URL (or an address it was already stored at).
+    // Store it once and keep only its address on the member, so the admin sees the same picture.
+    let photoUrl: string | null = null;
+    if (profilePicture) {
+      try {
+        photoUrl = await storeProfilePhoto(profilePicture);
+      } catch (photoErr) {
+        console.error('Failed to store membership photo:', photoErr);
+      }
+    }
 
     if (!userId) {
       if (!cleanPhone && !cleanEmail) {
@@ -114,7 +125,7 @@ export const submit = async (req: Request, res: Response) => {
             panNumber: pan,
             state: state || null,
             district: district || null,
-            avatar: profilePicture || null,
+            avatar: photoUrl,
             isVerified: true,
           }
         });
@@ -132,7 +143,7 @@ export const submit = async (req: Request, res: Response) => {
             panNumber: pan || user.panNumber,
             state: state || user.state,
             district: district || user.district,
-            avatar: profilePicture || user.avatar,
+            avatar: photoUrl || user.avatar,
           }
         });
       }
@@ -201,7 +212,7 @@ export const submit = async (req: Request, res: Response) => {
           panNumber: pan || undefined,
           state: state || undefined,
           district: district || undefined,
-          avatar: profilePicture || undefined,
+          avatar: photoUrl || undefined,
         }
       }).catch(console.error);
     }

@@ -934,6 +934,9 @@ export default function BecomeMember() {
           dateOfBirth: formData.dob,
           govIdType: formData.govIdType,
           govIdNumber: cleanGovId,
+          // The ID card photo goes with the submission so it is saved on the member's record,
+          // also for visitors who are not logged in (their profile is created from this request).
+          ...(idPhoto ? { profilePicture: idPhoto } : {}),
           purpose: `[ACTIVE MEMBERSHIP] ${formData.firstName} ${formData.lastName} | Phone: ${formData.phone}${idStr}${formData.gender ? ` | Gender: ${formData.gender}` : ''} | State: ${formData.state} | District: ${formData.city} | Role: ${formData.interest}`
         }),
       });

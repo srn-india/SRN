@@ -42,3 +42,24 @@ export const uploadToSupabase = async (file: Express.Multer.File, bucket: string
 
   return publicUrlData.publicUrl;
 };
+
+const DATA_URL_IMAGE = /^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/;
+export const MAX_DATA_URL_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Turns a profile photo sent in a JSON body into a stored image address.
+ * - a base64 data URL (data:image/...;base64,...) is uploaded to Supabase Storage;
+ * - an https:// address (already uploaded) is kept as it is;
+ * - anything else, or an image larger than 5 MB, gives null.
+ */
+export const storeProfilePhoto = async (value: unknown, bucket = 'avatars', folder = 'members'): Promise<string | null> => {
+  if (typeof value !== 'string' || !value) return null;
+  if (/^https:\/\/\S+$/i.test(value)) return value.length <= 2000 ? value : null;
+  const match = value.match(DATA_URL_IMAGE);
+  if (!match) return null;
+  const mimetype = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+  const buffer = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
+  if (!buffer.length || buffer.length > MAX_DATA_URL_IMAGE_BYTES) return null;
+  const ext = mimetype.split('/')[1] === 'jpeg' ? '.jpg' : `.${mimetype.split('/')[1]}`;
+  return uploadToSupabase({ buffer, mimetype, originalname: `photo${ext}` } as Express.Multer.File, bucket, folder);
+};
