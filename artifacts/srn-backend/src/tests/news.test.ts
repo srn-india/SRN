@@ -21,7 +21,9 @@ app.use('/api/news', newsRoutes);
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => res.status(err.statusCode || 500).json({ message: err.message }));
 
 const DAY = 86_400_000;
-const NOW = new Date('2026-12-01T12:00:00Z');
+// Dates are relative to the real time the tests run: the endpoints compare against the real
+// clock, so a fixed date here would turn "scheduled in 3 days" into the past once that day passes.
+const NOW = new Date();
 const item = (id: string, daysAgo: number, extra = {}) => ({ id, title: `News ${id}`, summary: null, linkUrl: null, isPublished: true, publishedAt: new Date(NOW.getTime() - daysAgo * DAY), createdAt: NOW, updatedAt: NOW, ...extra });
 const token = (role: string) => generateAccessToken({ id: role.toLowerCase(), role: role as any });
 
