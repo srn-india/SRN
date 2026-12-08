@@ -61,6 +61,12 @@ function numberToIndianWords(amount: number): string {
   return words.trim() + ' Rupees Only';
 }
 
+/** The receipt number printed on a receipt, derived from its payment reference. */
+export const receiptNumberFor = (paymentId?: string) => {
+  const cleanRef = (paymentId || 'SRN').replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase();
+  return `SRN/REC/2026-27/${cleanRef}`;
+};
+
 /**
  * Generates an official, 80G and 12A compliant PDF receipt.
  */
@@ -127,7 +133,7 @@ export const generateReceiptPdf = async (data: ReceiptData): Promise<Buffer> => 
         .fontSize(8)
         .fillColor('#6B7280')
         .text(
-          'Regd. Office: New Delhi, India | Helpline: +91 76520 12487 | Email: contact@srnindia.org | Web: https://srnindia.org',
+          'Helpline: +91 76520 12487 | Email: srnindia@yahoo.com | Web: https://srnindia.org',
           headerTextX,
           doc.y + 2,
           { width: headerTextWidth }
@@ -180,8 +186,7 @@ export const generateReceiptPdf = async (data: ReceiptData): Promise<Buffer> => 
 
       // ── 5. Metadata Row (Receipt No, Date, FY, AY) ─────────────────────────
       const metaY = 168;
-      const cleanRef = (data.paymentId || 'SRN').replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase();
-      const receiptNo = `SRN/REC/2026-27/${cleanRef}`;
+      const receiptNo = receiptNumberFor(data.paymentId);
       const formattedDate = new Date(data.date).toLocaleDateString('en-IN', {
         day: '2-digit',
         month: 'short',
@@ -217,15 +222,6 @@ export const generateReceiptPdf = async (data: ReceiptData): Promise<Buffer> => 
         .fillColor('#4B5563')
         .text('2026 – 2027');
 
-      doc
-        .font('Helvetica-Bold')
-        .fontSize(9)
-        .fillColor('#1F2937')
-        .text('Assessment Year: ', 360, metaY + 14, { continued: true })
-        .font('Helvetica')
-        .fillColor('#4B5563')
-        .text('2027 – 2028');
-
       // ── 6. Particulars Table Grid ──────────────────────────────────────────
       const tableY = 202;
       const tableWidth = badgeWidth;
@@ -257,7 +253,7 @@ export const generateReceiptPdf = async (data: ReceiptData): Promise<Buffer> => 
             ? 'Charitable Public Contribution (Nation Building & Youth Empowerment)'
             : 'Active Membership Contribution (Rashtra Nirman Karta · 3 Years Tenure)'
         ],
-        ['Payment Method / Channel:', data.method === 'RAZORPAY' ? 'Online Payment Gateway (Razorpay Verified)' : data.method],
+        ['Payment Method / Channel:', data.method === 'RAZORPAY' ? 'Online Payment Gateway (Razorpay Verified)' : data.method === 'UPI (Manual)' ? 'UPI/Online (Manual)' : data.method],
         ['Transaction Reference / UTR:', data.paymentId || 'N/A'],
         ['Amount Received (in figures):', `INR ${Number(data.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`],
         ['Amount in Words:', numberToIndianWords(data.amount)],

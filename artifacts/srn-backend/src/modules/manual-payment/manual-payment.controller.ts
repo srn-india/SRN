@@ -3,6 +3,7 @@ import * as service from './manual-payment.service';
 import { upload, uploadToSupabase, storeProfilePhoto } from '../../utils/upload';
 import { prisma } from '../../lib/prisma';
 import { referrerSchema } from '../../utils/referrer';
+import logger from '../../utils/logger';
 
 export const submit = async (req: Request, res: Response) => {
   try {
@@ -220,6 +221,7 @@ export const submit = async (req: Request, res: Response) => {
     const payment = await service.submitPayment(userId, { amount, type, utrNumber, screenshot, purpose, email, referrerName: referral.data });
     res.json({ success: true, message: 'Payment submitted for verification', data: payment });
   } catch (err: any) {
+    logger.error(`Manual payment submission failed: ${err?.stack || err?.message || err}`);
     res.status(500).json({ success: false, message: err.message });
   }
 };
