@@ -1,4 +1,7 @@
 import 'dotenv/config';
+// Reads TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD and RAZORPAY_KEY_SECRET from the environment.
+// Never write credentials into this file: the repository is public.
+const need = (name: string) => { const v = process.env[name]; if (!v) throw new Error(`Set ${name} in your environment`); return v; };
 import crypto from 'crypto';
 
 const API_BASE = "https://srn-backend.onrender.com/api";
@@ -9,8 +12,8 @@ async function run() {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: "admin.secure@srn-india.org",
-      password: "P@$$w0rd!XyZ_9v8b$R#kQ2026"
+      email: need('TEST_ADMIN_EMAIL'),
+      password: need('TEST_ADMIN_PASSWORD')
     })
   });
   
@@ -44,7 +47,7 @@ async function run() {
   const razorpay_payment_id = "pay_dummy_" + Date.now();
   const body = razorpayOrderId + "|" + razorpay_payment_id;
   const razorpay_signature = crypto
-    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET!)
+    .createHmac('sha256', need('RAZORPAY_KEY_SECRET'))
     .update(body.toString())
     .digest('hex');
 

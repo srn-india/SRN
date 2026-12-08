@@ -1,11 +1,14 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
 
-process.env.DATABASE_URL = "postgresql://postgres.cgmlrhewmemptyklkbrq:az0ymF43qDgttf1E@aws-1-ap-south-1.pooler.supabase.com:5432/postgres?pgbouncer=true";
+// Reads DATABASE_URL, RAZORPAY_KEY_SECRET, TEST_ADMIN_EMAIL and TEST_ADMIN_PASSWORD from the environment.
+// Never write credentials into this file: the repository is public.
+import 'dotenv/config';
+const need = (name: string) => { const v = process.env[name]; if (!v) throw new Error(`Set ${name} in your environment`); return v; };
 const prisma = new PrismaClient();
 
 async function main() {
-  const user = await prisma.user.findFirst({ where: { email: 'admin.secure@srn-india.org' } });
+  const user = await prisma.user.findFirst({ where: { email: need('TEST_ADMIN_EMAIL') } });
   if (!user) throw new Error('No user found');
 
   const razorpay_order_id = "order_test_" + Date.now();
@@ -24,7 +27,7 @@ async function main() {
 
   const body = razorpay_order_id + "|" + razorpay_payment_id;
   const razorpay_signature = crypto
-    .createHmac('sha256', "LhldQcB9jSIqb0j1qvxw7fBD") // using RAZORPAY_KEY_SECRET from user's env
+    .createHmac('sha256', need('RAZORPAY_KEY_SECRET'))
     .update(body.toString())
     .digest('hex');
 
@@ -32,7 +35,7 @@ async function main() {
   const authRes = await fetch("https://srn-backend.onrender.com/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "admin.secure@srn-india.org", password: "AdminPassword123!" })
+    body: JSON.stringify({ email: need('TEST_ADMIN_EMAIL'), password: need('TEST_ADMIN_PASSWORD') })
   });
   const authData = await authRes.json();
   const token = authData.data.accessToken;
