@@ -319,7 +319,7 @@ export const sendIdCard = async (identifier: string) => {
     try {
       const pdfBuffer = await generateReceiptPdf({
         userName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || firstName,
-        userPan: (user as any).govIdNumber || (user as any).panNumber || undefined,
+        userPan: user.panNumber || (user.govIdType === 'PAN' ? user.govIdNumber : undefined) || undefined,
         userPhone: user.phone || undefined,
         userEmail: user.email,
         amount: paymentInfo.amount,

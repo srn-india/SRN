@@ -7,11 +7,12 @@ import {
   ShieldCheck, CheckCircle2, XCircle, Plus, Trash2, ShieldAlert,
   Settings, Sliders, Bell, LayoutDashboard, Key, TrendingUp, Download, MapPin,
   BookOpen, AlertCircle, Briefcase, FileText, X, Eye, GraduationCap, Heart, CalendarDays, User, Users, RotateCw, RotateCcw, QrCode, Send, Pencil,
-  Phone, Mail, Copy, Check, ExternalLink, Camera, Sparkles, UserCheck, Shield, Loader2, Newspaper
+  Phone, Mail, Copy, Check, ExternalLink, Camera, Sparkles, UserCheck, Shield, Loader2, Newspaper, Receipt
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import AdminAvatarEditor from "../components/AdminAvatarEditor";
 import AdminNewsManager from "../components/AdminNewsManager";
+import AdminReceipts from "../components/AdminReceipts";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../components/ui/dialog";
 
 const containerVariants = {
@@ -1049,6 +1050,7 @@ export default function AdminDashboard() {
     ...(user?.role === 'ADMIN' ? [{ id: 'users', label: 'Manage Users', icon: User }] : []),
     { id: "memberships", label: "Manage Memberships", icon: Users },
     { id: "manual-payments", label: "Payment Reviews", icon: QrCode },
+    ...(user?.role === 'ADMIN' ? [{ id: 'receipts', label: 'Receipts', icon: Receipt }] : []),
     { id: "settings", label: "Platform Settings", icon: Settings },
   ];
 
@@ -1883,6 +1885,12 @@ export default function AdminDashboard() {
               )}
 
               {/* MANUAL PAYMENTS TAB */}
+              {activeTab === 'receipts' && user?.role === 'ADMIN' && (
+                <motion.div key="receipts" variants={fadeVariants} initial="hidden" animate="visible" exit="exit">
+                  <AdminReceipts />
+                </motion.div>
+              )}
+
               {activeTab === "manual-payments" && (
                 <motion.div key="manual-payments" variants={fadeVariants} initial="hidden" animate="visible" exit="exit" className="bg-white/70 backdrop-blur-xl p-8 rounded-[2rem] border border-white/80 shadow-sm">
                   <div className="mb-6 pb-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-4">
