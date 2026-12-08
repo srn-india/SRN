@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
-import ProfileCompletionModal from "../components/ProfileCompletionModal";
 import imageCompression from 'browser-image-compression';
 import { loadRazorpayScript } from "../utils/razorpay";
 import { INDIAN_STATES } from "./Signup";
@@ -31,7 +30,6 @@ export default function Donate() {
   const navigate = useNavigate();
   const en = lang === "en";
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [amount, setAmount] = useState(5100);
   const [customAmount, setCustomAmount] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -278,11 +276,8 @@ export default function Donate() {
   const handleQRSubmit = async (e) => {
     e.preventDefault();
     if (!validateDonorDetails()) return;
-
-    if (!user || (!user.profilePicture && !user.avatar)) {
-      setIsModalOpen(true);
-      return;
-    }
+    // Donors do not need an account or a profile photo (the photo is only for membership ID
+    // cards); the backend links or creates the donor from the details above.
 
     if (!utrNumber.trim()) {
       alert(en ? "Please enter your UTR / Transaction ID." : "कृपया अपना UTR / लेन-देन ID दर्ज करें।");
@@ -1040,14 +1035,6 @@ export default function Donate() {
         </motion.div>
 
       </div>
-
-      <ProfileCompletionModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-        onComplete={() => {
-          setIsModalOpen(false);
-        }} 
-      />
 
       {isProcessingPayment && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md">
